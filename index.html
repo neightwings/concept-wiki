@@ -64,7 +64,7 @@ aside{background:var(--chart);border-right:1px solid var(--chart-3);overflow-y:a
 .fgh:after{content:"";flex:1;height:1px;background:var(--chart-3)}
 .fitem{display:flex;align-items:center;gap:9px;padding:5px 7px;border-radius:2px;cursor:pointer;
   color:#c9d2d5;font-size:12.5px;transition:background .12s,color .12s}
-.fitem:before{content:"";width:11px;height:11px;flex:none;border:1px solid var(--chart-3);border-radius:1px;background:var(--chart-2)}
+.fitem:before{content:"";width:11px;height:11px;flex:none;border:1px solid var(--chart-3);border-radius:50%;background:var(--chart-2)}
 .fitem:hover{background:var(--chart-2)}
 .fitem.on{background:var(--chart-2);color:var(--paper)}
 .fitem.on:before{background:var(--seal);border-color:var(--seal);box-shadow:inset 0 0 0 2px var(--chart-2)}
@@ -241,7 +241,7 @@ function renderFacets(){
   document.getElementById("facets").innerHTML=h;
   document.querySelectorAll(".fitem").forEach(el=>el.onclick=()=>{
     const k=el.dataset.k,v=el.dataset.v;
-    F[k].has(v)?F[k].delete(v):F[k].add(v);
+    if(F[k].has(v))F[k].delete(v); else {F[k].clear();F[k].add(v);}
     render();
   });
 }
@@ -252,6 +252,12 @@ function itemHTML(c){
       <div class="t">${hl(c.zh)}</div>
       <div class="e">${esc(c.en)}</div>
       <div class="o">${rep}${hl(c.one)}</div></div>`;
+}
+// 每个概念只归入一个分组：优先用当前维度选中的值，否则用该维度的第一个值。
+function groupKey(c,k){
+  const sel=F[k];
+  if(sel&&sel.size){const hit=(c[k]||[]).find(v=>sel.has(v));if(hit)return hit;}
+  return (c[k]||[])[0]||null;
 }
 function renderList(){
   const rows=CS.filter(c=>pass(c)).sort(CMP);
@@ -267,7 +273,7 @@ function renderList(){
     for(const g of order){
       const sub = GRP==="rep"
         ? rows.filter(c=>(c.rep||"n/a")===g)
-        : rows.filter(c=>c[GRP].includes(g));
+        : rows.filter(c=>groupKey(c,GRP)===g);
       if(!sub.length)continue;
       const label = GRP==="rep" ? REPN[g] : g;
       h+=`<div class="grp-h">${esc(label)}<span class="n">${sub.length}</span></div>`;
